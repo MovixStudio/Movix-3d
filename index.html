@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Movix 3D</title>
+    <style>
+        body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Arial, sans-serif; background:#1a1a1a; color:#fff; }
+        #menu-principal { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; height:100vh; background:#111; padding:20px; box-sizing:border-box; }
+
+        /* Botones superiores en el menú principal */
+        #menu-top-bar { 
+            position:absolute; 
+            top:15px; 
+            left:15px; 
+            right:15px; 
+            display:flex; 
+            justify-content:space-between; 
+            z-index:10; 
+        }
+        #discord-btn { 
+            padding:8px 16px; 
+            background:#5865F2; 
+            border:none; 
+            border-radius:10px; 
+            cursor:pointer; 
+            font-size:14px; 
+            font-weight:bold; 
+            transition:all 0.3s; 
+        }
+        #discord-btn:hover { background:#4752c4; }
+        #beta-info-btn { 
+            padding:8px 16px; 
+            background:#444; 
+            border:none; 
+            border-radius:10px; 
+            cursor:pointer; 
+            font-size:14px; 
+            transition:all 0.3s; 
+        }
+        #beta-info-btn:hover { background:#007acc; }
+
+        #logo { width:280px; margin-bottom:30px; filter: drop-shadow(0 0 30px rgba(0, 150, 255, 0.6)); }
+        h1 { font-size:48px; margin:0 0 60px 0; background: linear-gradient(90deg, #00ddeb, #a020f0); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .menu-btn { padding:16px 40px; margin:8px; background:rgba(255,255,255,0.08); border:2px solid rgba(0,150,255,0.4); border-radius:16px; cursor:pointer; font-size:18px; width:320px; transition:all 0.3s; }
+        .menu-btn:hover { background:rgba(0,150,255,0.2); transform:scale(1.05); }
+
+        /* Editor superior izquierdo */
+        #editor-top-left { 
+            position:absolute; 
+            top:15px; 
+            left:15px; 
+            display:flex; 
+            gap:10px; 
+            z-index:20; 
+        }
+        #back-btn { 
+            padding:10px 20px; 
+            background:rgba(0,0,0,0.6); 
+            border:none; 
+            border-radius:10px; 
+            cursor:pointer; 
+            font-size:14px; 
+            color:#fff; 
+            transition:all 0.3s; 
+        }
+        #back-btn:hover { background:rgba(0,150,255,0.4); }
+        #fullscreen-btn { 
+            padding:10px; 
+            background:rgba(0,0,0,0.6); 
+            border:none; 
+            border-radius:10px; 
+            cursor:pointer; 
+            font-size:24px; 
+            color:#fff; 
+            width:44px; 
+            height:44px; 
+            display:flex; 
+            align-items:center; 
+            justify-content:center; 
+            transition:all 0.3s; 
+        }
+        #fullscreen-btn:hover { background:rgba(0,150,255,0.4); }
+
+        #editor { display:none; width:100vw; height:100vh; position:relative; background:#1e1e1e; }
+
+        #outliner-btn { position:absolute; top:15px; right:15px; width:40px; height:40px; background:rgba(0,0,0,0.6); border-radius:10px; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:15; }
+        #outliner-btn span { width:18px; height:2px; background:#fff; margin:3px 0; }
+
+        #outliner { position:absolute; top:65px; right:15px; width:200px; max-height:70vh; background:rgba(0,0,0,0.8); padding:10px; border-radius:12px; z-index:10; overflow-y:auto; font-size:12px; opacity:0; visibility:hidden; transform:translateY(-10px); transition:all 0.3s; }
+        #outliner.visible { opacity:1; visibility:visible; transform:translateY(0); }
+        #outliner ul { margin:0; padding:0; list-style:none; }
+        #outliner li { padding:6px 8px; cursor:pointer; border-radius:6px; user-select:none; }
+        #outliner li:hover { background:#444; }
+        #outliner li.group > span.name { font-weight:bold; }
+        #outliner li input { background:#333; border:none; color:#fff; padding:2px 4px; border-radius:4px; width:100%; }
+        #outliner li ul { padding-left:16px; margin-top:4px; }
+
+        #tools-btn { position:absolute; bottom:20px; left:20px; width:50px; height:50px; background:rgba(0,0,0,0.6); border-radius:50%; cursor:pointer; display:flex; align-items:center; justify-content:center; z-index:15; font-size:26px; }
+
+        #tools-panel { position:absolute; bottom:80px; left:20px; background:rgba(0,0,0,0.8); padding:12px; border-radius:12px; z-index:10; opacity:0; visibility:hidden; transform:translateY(10px); transition:all 0.3s; }
+        #tools-panel.visible { opacity:1; visibility:visible; transform:translateY(0); }
+        #tools-panel button { display:block; width:100%; margin:6px 0; padding:10px; background:#444; border:none; border-radius:8px; cursor:pointer; font-size:14px; }
+        #tools-panel button:hover { background:#666; }
+
+        #add-objects-btn { position:absolute; bottom:20px; right:20px; width:56px; height:56px; background:#007acc; border-radius:50%; cursor:pointer; display:flex; align-items:center; justify-content:center; z-index:15; font-size:32px; box-shadow:0 4px 15px rgba(0,122,204,0.4); }
+
+        #add-panel { position:absolute; bottom:86px; right:20px; width:300px; background:rgba(0,0,0,0.9); padding:16px; border-radius:16px; z-index:10; opacity:0; visibility:hidden; transform:scale(0.9); transition:all 0.3s; box-shadow:0 10px 30px rgba(0,0,0,0.6); }
+        #add-panel.visible { opacity:1; visibility:visible; transform:scale(1); }
+
+        .preview-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+        .preview-item { text-align:center; cursor:pointer; padding:8px; border-radius:10px; transition:background 0.2s; }
+        .preview-item:hover { background:#555; }
+        .preview-item canvas { width:70px; height:70px; background:#333; border-radius:10px; margin-bottom:6px; }
+        .preview-item span { font-size:13px; }
+
+        #import-btn { margin-top:16px; padding:12px; background:#007acc; border-radius:10px; text-align:center; cursor:pointer; font-size:15px; }
+        #import-btn:hover { background:#005a9e; }
+
+        #fps-counter { position:absolute; top:15px; right:70px; background:rgba(0,0,0,0.6); padding:8px 12px; border-radius:8px; font-size:14px; font-family:monospace; z-index:20; opacity:0; transition:opacity 0.3s; }
+        #fps-counter.visible { opacity:1; }
+
+        /* Modal nombre proyecto */
+        #project-name-modal { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); display:none; align-items:center; justify-content:center; z-index:50; }
+        #project-name-modal.visible { display:flex; }
+        #project-name-box { background:#222; padding:30px; border-radius:16px; width:400px; text-align:center; box-shadow:0 10px 40px rgba(0,0,0,0.6); }
+        #project-name-box h2 { margin:0 0 20px; font-size:24px; }
+        #project-name-input { width:100%; padding:12px; background:#333; border:none; border-radius:10px; color:#fff; font-size:16px; margin-bottom:20px; }
+        #project-name-buttons button { padding:12px 30px; margin:0 10px; background:#007acc; border:none; border-radius:10px; cursor:pointer; font-size:16px; }
+        #project-name-buttons button:hover { background:#005a9e; }
+        #project-name-cancel { background:#666; }
+        #project-name-cancel:hover { background:#888; }
+
+        /* Modal abrir proyecto */
+        #open-project-modal { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); display:none; align-items:center; justify-content:center; z-index:50; }
+        #open-project-modal.visible { display:flex; }
+        #open-project-box { background:#222; padding:30px; border-radius:16px; width:80%; max-width:900px; max-height:80vh; overflow-y:auto; text-align:center; box-shadow:0 10px 40px rgba(0,0,0,0.6); }
+        #projects-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(180px,1fr)); gap:25px; margin-top:20px; }
+        .project-item { cursor:pointer; transition:all 0.3s ease; border-radius:16px; overflow:hidden; background:#333; padding:10px; box-shadow:0 4px 15px rgba(0,0,0,0.3); }
+        .project-item:hover { transform:scale(1.1); box-shadow:0 10px 30px rgba(0,122,204,0.5); }
+        .project-item img { width:100%; height:140px; object-fit:cover; border-radius:12px; background:#444; }
+        .project-item span { display:block; margin-top:10px; font-size:15px; font-weight:bold; word-break:break-word; }
+        .project-item .delete-btn { margin-top:10px; padding:8px; background:#666; border:none; border-radius:8px; cursor:pointer; font-size:12px; display:block; width:100%; }
+        .project-item .delete-btn:hover { background:#888; }
+        #open-project-close { margin-top:40px; padding:12px 30px; background:#007acc; border:none; border-radius:10px; cursor:pointer; font-size:16px; }
+        #open-project-close:hover { background:#005a9e; }
+
+        /* Modal Ajustes */
+        #settings-modal { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); display:none; align-items:center; justify-content:center; z-index:50; }
+        #settings-modal.visible { display:flex; }
+        #settings-box { background:#222; padding:30px; border-radius:16px; width:400px; text-align:left; box-shadow:0 10px 40px rgba(0,0,0,0.6); }
+        #settings-box h2 { margin:0 0 30px; font-size:24px; text-align:center; }
+        .setting-item { margin-bottom:20px; }
+        .setting-item label { display:block; margin-bottom:8px; font-size:16px; }
+        #language-select, #fps-toggle { width:100%; padding:12px; background:#333; border:none; border-radius:10px; color:#fff; font-size:16px; }
+        #settings-close { width:100%; padding:12px; background:#007acc; border:none; border-radius:10px; cursor:pointer; font-size:16px; margin-top:20px; }
+        #settings-close:hover { background:#005a9e; }
+
+        /* Modal guardar proyecto */
+        #save-project-modal { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); display:none; align-items:center; justify-content:center; z-index:60; }
+        #save-project-modal.visible { display:flex; }
+        #save-project-box { background:#222; padding:30px; border-radius:16px; width:400px; text-align:center; box-shadow:0 10px 40px rgba(0,0,0,0.6); }
+        #save-project-box h2 { margin:0 0 20px; font-size:24px; }
+        #save-project-input { width:100%; padding:12px; background:#333; border:none; border-radius:10px; color:#fff; font-size:16px; margin-bottom:20px; }
+        #save-project-buttons button { padding:12px 30px; margin:0 10px; background:#007acc; border:none; border-radius:10px; cursor:pointer; font-size:16px; }
+        #save-project-buttons button:hover { background:#005a9e; }
+        #save-project-cancel { background:#666; }
+        #save-project-cancel:hover { background:#888; }
+
+        /* Modal Beta Info */
+        #beta-info-modal { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); display:none; align-items:center; justify-content:center; z-index:70; }
+        #beta-info-modal.visible { display:flex; }
+        #beta-info-box { background:#222; padding:30px; border-radius:16px; width:90%; max-width:600px; text-align:center; box-shadow:0 10px 40px rgba(0,0,0,0.6); }
+        #beta-info-box h2 { margin:0 0 20px; font-size:28px; }
+        #beta-info-text { font-size:16px; line-height:1.6; margin-bottom:30px; white-space:pre-line; }
+        #beta-info-buttons { display:flex; justify-content:center; gap:20px; flex-wrap:wrap; }
+        #beta-discord-btn { padding:14px 30px; background:#5865F2; border:none; border-radius:12px; cursor:pointer; font-size:18px; font-weight:bold; transition:all 0.3s; }
+        #beta-discord-btn:hover { background:#4752c4; }
+        #beta-close-btn { padding:12px 24px; background:#666; border:none; border-radius:12px; cursor:pointer; font-size:16px; }
+        #beta-close-btn:hover { background:#888; }
+
+        /* Ajustes generales en móvil */
+        @media (max-width:768px) {
+            #logo { width:200px; }
+            h1 { font-size:36px; }
+            .menu-btn { width:80vw; font-size:16px; }
+            #add-panel { width:90vw; right:5vw; }
+            #project-name-box, #save-project-box, #settings-box, #beta-info-box { width:90vw; }
+            #projects-grid { grid-template-columns:repeat(auto-fill, minmax(140px,1fr)); }
+            #open-project-box { width:90vw; }
+            #discord-btn, #beta-info-btn { font-size:13px; padding:6px 12px; }
+            #fps-counter { right:60px; font-size:13px; }
+            #outliner { width:180px; }
+        }
+
+        /* Ajustes SOLO para celular en modo horizontal (landscape) */
+        @media (max-width:768px) and (orientation: landscape) {
+            .menu-btn { width:200px; font-size:15px; padding:10px 20px; }
+            #add-panel { width:220px; padding:10px; bottom:80px; right:10px; }
+            .preview-item canvas { width:60px; height:60px; }
+            .preview-item span { font-size:12px; }
+            #outliner { width:140px; font-size:10px; top:60px; right:10px; }
+            #tools-panel { padding:8px; bottom:70px; left:10px; }
+            #tools-panel button { font-size:12px; padding:6px; }
+            #add-objects-btn { width:46px; height:46px; font-size:26px; bottom:15px; right:15px; }
+            #tools-btn { width:42px; height:42px; font-size:22px; bottom:15px; left:15px; }
+            #outliner-btn { width:34px; height:34px; top:10px; right:10px; }
+            #outliner-btn span { width:14px; height:1.5px; margin:2px 0; }
+            #editor-top-left { top:10px; left:10px; gap:8px; }
+            #back-btn { padding:8px 14px; font-size:13px; }
+            #fullscreen-btn { font-size:20px; width:38px; height:38px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Menú Principal -->
+    <div id="menu-principal">
+        <div id="menu-top-bar">
+            <button id="discord-btn" data-lang="discord-btn">¡Únete al Discord!</button>
+            <button id="beta-info-btn" data-lang="beta-btn">Beta Inf.</button>
+        </div>
+
+        <div style="font-size:120px; font-weight:bold; color:#00ddeb; text-shadow:0 0 30px #00ddeb;">M3D</div>
+        <h1 data-lang="title">Movix 3D</h1>
+        <button class="menu-btn" id="nuevo-proyecto" data-lang="new-project">New Project</button>
+        <button class="menu-btn" id="abrir-proyecto" data-lang="open-project">Open Project</button>
+        <button class="menu-btn" id="importar-archivo" data-lang="import-file">Import File</button>
+        <button class="menu-btn" id="ajustes-btn" data-lang="settings">Settings</button>
+    </div>
+
+    <!-- Modal nombre proyecto -->
+    <div id="project-name-modal">
+        <div id="project-name-box">
+            <h2 data-lang="project-name">Project Name</h2>
+            <input type="text" id="project-name-input" placeholder="My 3D Project">
+            <div id="project-name-buttons">
+                <button id="project-name-cancel" data-lang="cancel">Cancel</button>
+                <button id="project-name-continue" data-lang="continue">Continue</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal abrir proyecto -->
+    <div id="open-project-modal">
+        <div id="open-project-box">
+            <h2 data-lang="saved-projects">Saved Projects</h2>
+            <div id="projects-grid"></div>
+            <button id="open-project-close" data-lang="close">Close</button>
+        </div>
+    </div>
+
+    <!-- Modal Ajustes -->
+    <div id="settings-modal">
+        <div id="settings-box">
+            <h2 data-lang="settings">Settings</h2>
+            <div class="setting-item">
+                <label for="language-select" data-lang="language">Language</label>
+                <select id="language-select">
+                    <option value="es">Español</option>
+                    <option value="en">English</option>
+                </select>
+            </div>
+            <div class="setting-item">
+                <label for="fps-toggle" data-lang="show-fps">Show FPS</label>
+                <select id="fps-toggle">
+                    <option value="off">Off</option>
+                    <option value="on">On</option>
+                </select>
+            </div>
+            <button id="settings-close" data-lang="close">Close</button>
+        </div>
+    </div>
+
+    <!-- Modal guardar proyecto -->
+    <div id="save-project-modal">
+        <div id="save-project-box">
+            <h2 data-lang="save-project">Save Project</h2>
+            <input type="text" id="save-project-input" placeholder="Project name">
+            <div id="save-project-buttons">
+                <button id="save-project-cancel" data-lang="cancel">Cancel</button>
+                <button id="save-project-confirm" data-lang="save">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Beta Info -->
+    <div id="beta-info-modal">
+        <div id="beta-info-box">
+            <h2 id="beta-title"></h2>
+            <p id="beta-info-text"></p>
+            <div id="beta-info-buttons">
+                <button id="beta-discord-btn" data-lang="discord-btn">¡Únete al Discord!</button>
+                <button id="beta-close-btn" data-lang="close">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Editor -->
+    <div id="editor">
+        <div id="editor-top-left">
+            <button id="back-btn" data-lang="back-menu">← Menu</button>
+            <button id="fullscreen-btn" title="Pantalla completa">⛶</button>
+        </div>
+        <div id="fps-counter">FPS: 0</div>
+        <div id="viewport"></div>
+
+        <div id="outliner-btn"><span></span><span></span><span></span></div>
+        <div id="outliner"><h3 data-lang="objects">Objects</h3><ul id="object-list"></ul></div>
+
+        <div id="tools-btn">⚙</div>
+        <div id="tools-panel">
+            <button id="tool-translate" data-lang="move">Move</button>
+            <button id="tool-rotate" data-lang="rotate">Rotate</button>
+            <button id="tool-scale" data-lang="scale">Scale</button>
+            <button id="tool-duplicate" data-lang="duplicate">Duplicate</button>
+            <button id="tool-delete" data-lang="delete">Delete</button>
+            <button id="guardar-proyecto" data-lang="save-project">Save Project</button>
+            <button id="export-glb" data-lang="export-glb">Export .glb</button>
+        </div>
+
+        <div id="add-objects-btn">+</div>
+        <div id="add-panel">
+            <div class="preview-grid">
+                <div class="preview-item" data-type="cube"><canvas id="preview-cube"></canvas><span data-lang="cube">Cube</span></div>
+                <div class="preview-item" data-type="sphere"><canvas id="preview-sphere"></canvas><span data-lang="sphere">Sphere</span></div>
+                <div class="preview-item" data-type="cylinder"><canvas id="preview-cylinder"></canvas><span data-lang="cylinder">Cylinder</span></div>
+                <div class="preview-item" data-type="cone"><canvas id="preview-cone"></canvas><span data-lang="cone">Cone</span></div>
+                <div class="preview-item" data-type="torus"><canvas id="preview-torus"></canvas><span data-lang="torus">Torus</span></div>
+            </div>
+            <div id="import-btn" data-lang="import">Import</div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://unpkg.com/three@0.128.0/examples/js/controls/TransformControls.js"></script>
+    <script src="https://unpkg.com/three@0.128.0/examples/js/exporters/GLTFExporter.js"></script>
+    <script src="https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+
+    <script>
+        let scene, camera, renderer, controls, transform, objects = [], selected = null;
+        let currentProjectName = "";
+        let fpsCounter, lastTime = 0, frames = 0;
+        let gridHelpers = [];
+
+        const DISCORD_LINK = "https://discord.gg/yux9bbcMB";
+
+        const translations = {
+            es: {
+                title: "Movix 3D",
+                "new-project": "Nuevo Proyecto",
+                "open-project": "Abrir Proyecto",
+                "import-file": "Importar Archivo",
+                settings: "Ajustes",
+                "project-name": "Nombre del Proyecto",
+                cancel: "Cancelar",
+                continue: "Continuar",
+                "saved-projects": "Proyectos Guardados",
+                close: "Cerrar",
+                "back-menu": "← Menú",
+                objects: "Objetos",
+                move: "Mover",
+                rotate: "Rotar",
+                scale: "Escalar",
+                duplicate: "Duplicar",
+                delete: "Eliminar",
+                "save-project": "Guardar Proyecto",
+                cube: "Cubo",
+                sphere: "Esfera",
+                cylinder: "Cilindro",
+                cone: "Cono",
+                torus: "Toro",
+                import: "Importar",
+                "export-glb": "Exportar .glb",
+                language: "Idioma",
+                "show-fps": "Mostrar FPS",
+                save: "Guardar",
+                "discord-btn": "¡Únete al Discord!",
+                "beta-btn": "Beta Inf.",
+                "beta-title": "Bienvenido a Movix 3D 🚀",
+                "beta-text": "¡Gracias por probar la versión beta!\n\nEsta es una versión temprana del editor 3D, por lo que es normal que encuentres:\n• Algunos errores o bugs\n• Lag ocasional en escenas complejas\n• Funciones incompletas\n\nTu feedback es clave para mejorar Movix 3D.\n\nSi ves un bug, tienes una idea o quieres sugerir algo:\n¡Repórtalo en nuestro Discord!\n\n¡Juntos lo hacemos increíble! 🫶"
+            },
+            en: {
+                title: "Movix 3D",
+                "new-project": "New Project",
+                "open-project": "Open Project",
+                "import-file": "Import File",
+                settings: "Settings",
+                "project-name": "Project Name",
+                cancel: "Cancel",
+                continue: "Continue",
+                "saved-projects": "Saved Projects",
+                close: "Close",
+                "back-menu": "← Menu",
+                objects: "Objects",
+                move: "Move",
+                rotate: "Rotate",
+                scale: "Scale",
+                duplicate: "Duplicate",
+                delete: "Delete",
+                "save-project": "Save Project",
+                cube: "Cube",
+                sphere: "Sphere",
+                cylinder: "Cylinder",
+                cone: "Cone",
+                torus: "Torus",
+                import: "Import",
+                "export-glb": "Export .glb",
+                language: "Language",
+                "show-fps": "Show FPS",
+                save: "Save",
+                "discord-btn": "Join Discord!",
+                "beta-btn": "Beta Info",
+                "beta-title": "Welcome to Movix 3D 🚀",
+                "beta-text": "Thanks for trying the beta version!\n\nThis is an early build of the 3D editor, so it's normal to encounter:\n• Some bugs or glitches\n• Occasional lag on complex scenes\n• Incomplete features\n\nYour feedback is essential to make it better.\n\nIf you find a bug, have an idea, or want to suggest something:\nReport it on our Discord!\n\nTogether we'll make it amazing! 🫶"
+            }
+        };
+
+        let currentLang = localStorage.getItem('m3d_language') || 'en';
+        let showFPS = localStorage.getItem('m3d_show_fps') !== 'off';
+
+        function updateLanguage(lang) {
+            currentLang = lang;
+            localStorage.setItem('m3d_language', lang);
+            document.querySelectorAll('[data-lang]').forEach(el => {
+                const key = el.getAttribute('data-lang');
+                if (translations[lang][key]) {
+                    el.textContent = translations[lang][key];
+                }
+            });
+            document.getElementById('language-select').value = lang;
+            updateOutliner();
+            updateBetaModalText();
+        }
+
+        function updateBetaModalText() {
+            document.getElementById('beta-title').textContent = translations[currentLang]["beta-title"];
+            document.getElementById('beta-info-text').textContent = translations[currentLang]["beta-text"];
+        }
+
+        function updateFPS(time) {
+            if (!showFPS) return;
+            frames++;
+            if (time - lastTime >= 1000) {
+                fpsCounter.textContent = `FPS: ${frames}`;
+                frames = 0;
+                lastTime = time;
+            }
+            requestAnimationFrame(updateFPS);
+        }
+
+        // Botones menú principal
+        document.getElementById('discord-btn').onclick = () => {
+            window.open(DISCORD_LINK, '_blank');
+        };
+
+        const betaInfoModal = document.getElementById('beta-info-modal');
+        document.getElementById('beta-info-btn').onclick = () => {
+            updateBetaModalText();
+            betaInfoModal.classList.add('visible');
+        };
+
+        document.getElementById('beta-discord-btn').onclick = () => {
+            window.open(DISCORD_LINK, '_blank');
+        };
+
+        document.getElementById('beta-close-btn').onclick = () => {
+            betaInfoModal.classList.remove('visible');
+        };
+
+        // Fullscreen button
+        const fullscreenBtn = document.getElementById('fullscreen-btn');
+        fullscreenBtn.onclick = () => {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+            } else {
+                document.exitFullscreen();
+            }
+        };
+        document.addEventListener('fullscreenchange', () => {
+            fullscreenBtn.textContent = document.fullscreenElement ? "❒" : "⛶";
+            fullscreenBtn.title = document.fullscreenElement ? "Salir de pantalla completa" : "Pantalla completa";
+        });
+
+        // Modal Ajustes
+        const settingsModal = document.getElementById('settings-modal');
+        const languageSelect = document.getElementById('language-select');
+        const fpsToggle = document.getElementById('fps-toggle');
+        const settingsClose = document.getElementById('settings-close');
+
+        document.getElementById('ajustes-btn').onclick = () => {
+            settingsModal.classList.add('visible');
+        };
+
+        settingsClose.onclick = () => {
+            settingsModal.classList.remove('visible');
+        };
+
+        languageSelect.onchange = (e) => {
+            updateLanguage(e.target.value);
+        };
+
+        fpsToggle.onchange = () => {
+            showFPS = fpsToggle.value === 'on';
+            localStorage.setItem('m3d_show_fps', showFPS ? 'on' : 'off');
+            if (fpsCounter) fpsCounter.classList.toggle('visible', showFPS);
+            if (showFPS) {
+                lastTime = performance.now();
+                requestAnimationFrame(updateFPS);
+            }
+        };
+
+        // Modales
+        const projectNameModal = document.getElementById('project-name-modal');
+        const projectNameInput = document.getElementById('project-name-input');
+        const projectNameCancel = document.getElementById('project-name-cancel');
+        const projectNameContinue = document.getElementById('project-name-continue');
+
+        const openProjectModal = document.getElementById('open-project-modal');
+        const projectsGrid = document.getElementById('projects-grid');
+        const openProjectClose = document.getElementById('open-project-close');
+
+        const saveProjectModal = document.getElementById('save-project-modal');
+        const saveProjectInput = document.getElementById('save-project-input');
+        const saveProjectCancel = document.getElementById('save-project-cancel');
+        const saveProjectConfirm = document.getElementById('save-project-confirm');
+
+        projectNameCancel.onclick = () => projectNameModal.classList.remove('visible');
+        openProjectClose.onclick = () => openProjectModal.classList.remove('visible');
+        saveProjectCancel.onclick = () => saveProjectModal.classList.remove('visible');
+
+        // Nuevo Proyecto
+        document.getElementById('nuevo-proyecto').onclick = () => {
+            projectNameInput.value = "";
+            projectNameModal.classList.add('visible');
+            projectNameInput.focus();
+        };
+
+        projectNameContinue.onclick = () => {
+            currentProjectName = projectNameInput.value.trim() || "Untitled Project";
+            projectNameModal.classList.remove('visible');
+            document.getElementById('menu-principal').style.display = 'none';
+            document.getElementById('editor').style.display = 'block';
+            initEditor();
+        };
+
+        // Abrir Proyecto
+        document.getElementById('abrir-proyecto').onclick = () => {
+            loadProjectsList();
+            openProjectModal.classList.add('visible');
+        };
+
+        function loadProjectsList() {
+            projectsGrid.innerHTML = '';
+            const savedProjects = JSON.parse(localStorage.getItem('m3d_projects') || '[]');
+
+            if (savedProjects.length === 0) {
+                projectsGrid.innerHTML = '<p style="grid-column:1/-1; color:#888;">No saved projects yet.</p>';
+                return;
+            }
+
+            savedProjects.forEach(proj => {
+                const item = document.createElement('div');
+                item.className = 'project-item';
+                item.innerHTML = `
+                    <img src="${proj.thumbnail}" alt="Thumbnail">
+                    <span>${proj.name}</span>
+                    <button class="delete-btn">Delete</button>
+                `;
+                item.querySelector('.delete-btn').onclick = (e) => {
+                    e.stopPropagation();
+                    if (confirm('Delete "' + proj.name + '"?')) {
+                        deleteProject(proj.name);
+                    }
+                };
+                item.onclick = () => {
+                    currentProjectName = proj.name;
+                    loadProject(proj.data);
+                    openProjectModal.classList.remove('visible');
+                };
+                projectsGrid.appendChild(item);
+            });
+        }
+
+        function deleteProject(name) {
+            let savedProjects = JSON.parse(localStorage.getItem('m3d_projects') || '[]');
+            savedProjects = savedProjects.filter(p => p.name !== name);
+            localStorage.setItem('m3d_projects', JSON.stringify(savedProjects));
+            loadProjectsList();
+        }
+
+        function loadProject(projectData) {
+            document.getElementById('menu-principal').style.display = 'none';
+            document.getElementById('editor').style.display = 'block';
+            initEditor(projectData);
+        }
+
+        document.getElementById('back-btn').onclick = () => {
+            document.getElementById('editor').style.display = 'none';
+            document.getElementById('menu-principal').style.display = 'flex';
+            if (renderer) {
+                renderer.domElement.remove();
+                renderer = null;
+            }
+        };
+
+        // Guardado con modal
+        document.getElementById('guardar-proyecto').onclick = () => {
+            saveProjectInput.value = currentProjectName || "Untitled Project";
+            saveProjectModal.classList.add('visible');
+            saveProjectInput.focus();
+            saveProjectInput.select();
+        };
+
+        saveProjectConfirm.onclick = () => {
+            const name = saveProjectInput.value.trim() || "Untitled Project";
+            currentProjectName = name;
+            saveProjectModal.classList.remove('visible');
+            performSaveProject(name);
+        };
+
+        function performSaveProject(name) {
+            renderer.render(scene, camera);
+            const thumbnail = renderer.domElement.toDataURL('image/png');
+
+            const sceneData = [];
+            let index = 0;
+
+            function saveNext() {
+                if (index >= objects.length) {
+                    const project = {
+                        name: name,
+                        thumbnail: thumbnail,
+                        data: sceneData
+                    };
+
+                    let savedProjects = JSON.parse(localStorage.getItem('m3d_projects') || '[]');
+                    savedProjects = savedProjects.filter(p => p.name !== name);
+                    savedProjects.push(project);
+                    localStorage.setItem('m3d_projects', JSON.stringify(savedProjects));
+
+                    alert('Project "' + name + '" saved successfully!');
+                    return;
+                }
+
+                sceneData.push(objects[index].toJSON());
+                index++;
+                setTimeout(saveNext, 10);
+            }
+
+            saveNext();
+        }
+
+        // Carga estable
+        function loadSceneData(data, onComplete) {
+            objects.forEach(obj => scene.remove(obj));
+            objects = [];
+
+            if (data.length === 0) {
+                const cube = new THREE.Mesh(new THREE.BoxGeometry(1,1,1), new THREE.MeshStandardMaterial({color:0xffffff}));
+                cube.name = currentLang === 'en' ? "Initial Cube" : "Cubo Inicial";
+                cube.castShadow = true;
+                cube.receiveShadow = true;
+                scene.add(cube);
+                objects.push(cube);
+                onComplete();
+                return;
+            }
+
+            const loader = new THREE.ObjectLoader();
+            let loaded = 0;
+
+            function loadNext() {
+                if (loaded >= data.length) {
+                    onComplete();
+                    return;
+                }
+
+                loader.parse(data[loaded], (mesh) => {
+                    mesh.castShadow = true;
+                    mesh.receiveShadow = true;
+                    scene.add(mesh);
+                    objects.push(mesh);
+                    loaded++;
+                    setTimeout(loadNext, 10);
+                });
+            }
+
+            loadNext();
+        }
+
+        // Export .glb
+        function exportGLB() {
+            const gizmoWasAttached = transform.object !== null;
+            if (gizmoWasAttached) transform.detach();
+            gridHelpers.forEach(grid => scene.remove(grid));
+
+            const exporter = new THREE.GLTFExporter();
+            exporter.parse(scene, function (glb) {
+                const blob = new Blob([glb], { type: 'application/octet-stream' });
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = currentProjectName + '.glb' || 'scene.glb';
+                link.click();
+
+                if (gizmoWasAttached && selected) transform.attach(selected);
+                gridHelpers.forEach(grid => scene.add(grid));
+            }, { binary: true });
+        }
+
+        // Import
+        const importInput = document.createElement('input');
+        importInput.type = 'file';
+        importInput.accept = '.glb,.gltf';
+        importInput.style.display = 'none';
+        document.body.appendChild(importInput);
+
+        document.getElementById('import-btn').onclick = () => {
+            importInput.click();
+        };
+
+        importInput.onchange = (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const loader = new THREE.GLTFLoader();
+                loader.parse(event.target.result, '', (gltf) => {
+                    const group = new THREE.Group();
+                    group.name = "Imported Model";
+
+                    gltf.scene.traverse((child) => {
+                        if (child.isMesh) {
+                            child.castShadow = true;
+                            child.receiveShadow = true;
+                            if (child.material) {
+                                child.material = child.material.clone();
+                                child.material.side = THREE.FrontSide;
+                            }
+                        }
+                    });
+
+                    group.add(gltf.scene);
+                    group.position.set(0, 1, 0);
+                    scene.add(group);
+                    objects.push(group);
+                    selectObject(group);
+                    updateOutliner();
+                });
+            };
+            reader.readAsArrayBuffer(file);
+        };
+
+        // Global updateOutliner
+        function updateOutliner() {
+            const list = document.getElementById('object-list');
+            list.innerHTML = '';
+            objects.forEach(obj => {
+                const li = document.createElement('li');
+                if (obj.type === 'Group') li.classList.add('group');
+                const nameSpan = document.createElement('span');
+                nameSpan.className = 'name';
+                nameSpan.textContent = obj.name || (obj.type === 'Group' ? (currentLang === 'en' ? 'Group' : 'Grupo') : 'Object');
+                li.appendChild(nameSpan);
+                li.onclick = () => {
+                    selectObject(obj);
+                    if (obj.type === 'Group') {
+                        li.classList.toggle('expanded');
+                    }
+                };
+                nameSpan.ondblclick = () => {
+                    const input = document.createElement('input');
+                    input.value = obj.name || '';
+                    input.onblur = () => {
+                        obj.name = input.value.trim() || (obj.type === 'Group' ? (currentLang === 'en' ? 'Group' : 'Grupo') : 'Object');
+                        updateOutliner();
+                    };
+                    input.onkeydown = (e) => {
+                        if (e.key === 'Enter') input.blur();
+                    };
+                    nameSpan.textContent = '';
+                    nameSpan.appendChild(input);
+                    input.focus();
+                    input.select();
+                };
+                list.appendChild(li);
+
+                if (obj.type === 'Group' && obj.children.length > 0) {
+                    const childUl = document.createElement('ul');
+                    obj.children.forEach(child => {
+                        const childLi = document.createElement('li');
+                        childLi.textContent = child.name || 'Object';
+                        childLi.onclick = (e) => {
+                            e.stopPropagation();
+                            selectObject(child);
+                        };
+                        childUl.appendChild(childLi);
+                    });
+                    li.appendChild(childUl);
+                }
+            });
+        }
+
+        function initEditor(loadedData = null) {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x2c2c2c);
+
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(5, 5, 8);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            document.getElementById('viewport').appendChild(renderer.domElement);
+
+            scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            dirLight.position.set(10, 15, 10);
+            dirLight.castShadow = true;
+            scene.add(dirLight);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.screenSpacePanning = true;
+
+            transform = new THREE.TransformControls(camera, renderer.domElement);
+            scene.add(transform);
+            transform.addEventListener('dragging-changed', e => controls.enabled = !e.value);
+
+            // Ejes más gruesos
+            transform.traverse(child => {
+                if (child.material) {
+                    child.material.linewidth = 4;
+                    child.material.depthTest = false;
+                }
+            });
+
+            // Grid "infinito" con tiles (11x11 = 121 grids, cada uno 20x20 = piso de 220x220)
+            const gridSize = 20;
+            const gridDivisions = 20;
+            const gridCount = 5; // -5 a 5 = 11x11
+            for (let i = -gridCount; i <= gridCount; i++) {
+                for (let j = -gridCount; j <= gridCount; j++) {
+                    const grid = new THREE.GridHelper(gridSize, gridDivisions, 0x888888, 0x444444);
+                    grid.position.set(i * gridSize, 0, j * gridSize);
+                    scene.add(grid);
+                    gridHelpers.push(grid);
+                }
+            }
+
+            // Gizmos más grandes SOLO en móvil horizontal
+            function updateGizmoSize() {
+                if (window.innerWidth < 768 && window.matchMedia("(orientation: landscape)").matches) {
+                    transform.setSize(1.8); // Grande solo en landscape móvil
+                } else {
+                    transform.setSize(1.0); // Normal en vertical móvil y PC
+                }
+            }
+            updateGizmoSize();
+            window.addEventListener('resize', updateGizmoSize);
+
+            objects = [];
+            selected = null;
+
+            fpsCounter = document.getElementById('fps-counter');
+            fpsCounter.classList.toggle('visible', showFPS);
+            if (showFPS) {
+                lastTime = performance.now();
+                requestAnimationFrame(updateFPS);
+            }
+
+            document.getElementById('outliner-btn').onclick = () => document.getElementById('outliner').classList.toggle('visible');
+            document.getElementById('tools-btn').onclick = () => document.getElementById('tools-panel').classList.toggle('visible');
+            document.getElementById('add-objects-btn').onclick = () => document.getElementById('add-panel').classList.toggle('visible');
+
+            document.getElementById('tool-translate').onclick = () => transform.setMode('translate');
+            document.getElementById('tool-rotate').onclick = () => transform.setMode('rotate');
+            document.getElementById('tool-scale').onclick = () => transform.setMode('scale');
+            document.getElementById('tool-duplicate').onclick = duplicateObject;
+            document.getElementById('tool-delete').onclick = deleteObject;
+            document.getElementById('export-glb').onclick = exportGLB;
+
+            function create3DPreview(id, geometry) {
+                const canvas = document.getElementById(id);
+                const previewScene = new THREE.Scene();
+                previewScene.background = new THREE.Color(0x333333);
+                const previewCamera = new THREE.PerspectiveCamera(50, 1, 0.1, 10);
+                previewCamera.position.set(2, 2, 2);
+                previewCamera.lookAt(0, 0.5, 0);
+                const previewRenderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true });
+                previewRenderer.setSize(70, 70);
+                const previewMesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.1, roughness: 0.8 }));
+                previewScene.add(previewMesh);
+                previewScene.add(new THREE.DirectionalLight(0xffffff, 1).position.set(5, 10, 7));
+                previewScene.add(new THREE.AmbientLight(0xffffff, 0.4));
+                previewRenderer.render(previewScene, previewCamera);
+            }
+
+            create3DPreview('preview-cube', new THREE.BoxGeometry(1,1,1));
+            create3DPreview('preview-sphere', new THREE.SphereGeometry(0.8,32,32));
+            create3DPreview('preview-cylinder', new THREE.CylinderGeometry(0.6,0.6,1.6,32));
+            create3DPreview('preview-cone', new THREE.ConeGeometry(0.7,1.6,32));
+            create3DPreview('preview-torus', new THREE.TorusGeometry(0.8,0.3,16,100));
+
+            document.querySelectorAll('.preview-item').forEach(item => {
+                item.onclick = () => {
+                    let geo;
+                    const type = item.dataset.type;
+                    if (type === 'cube') geo = new THREE.BoxGeometry(1,1,1);
+                    else if (type === 'sphere') geo = new THREE.SphereGeometry(0.8,32,32);
+                    else if (type === 'cylinder') geo = new THREE.CylinderGeometry(0.6,0.6,1.6,32);
+                    else if (type === 'cone') geo = new THREE.ConeGeometry(0.7,1.6,32);
+                    else if (type === 'torus') geo = new THREE.TorusGeometry(0.8,0.3,16,100);
+
+                    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color:0xffffff}));
+                    mesh.name = item.querySelector('span').textContent;
+                    mesh.position.set(0, 1, 0);
+                    mesh.castShadow = true;
+                    mesh.receiveShadow = true;
+                    scene.add(mesh);
+                    objects.push(mesh);
+                    selectObject(mesh);
+                    document.getElementById('add-panel').classList.remove('visible');
+                };
+            });
+
+            const raycaster = new THREE.Raycaster();
+            const mouse = new THREE.Vector2();
+            let isDragging = false;
+            let mouseDownPos = new THREE.Vector2();
+
+            renderer.domElement.addEventListener('pointerdown', (e) => {
+                isDragging = false;
+                mouseDownPos.set(e.clientX, e.clientY);
+            });
+
+            renderer.domElement.addEventListener('pointermove', (e) => {
+                if (Math.hypot(e.clientX - mouseDownPos.x, e.clientY - mouseDownPos.y) > 10) {
+                    isDragging = true;
+                }
+            });
+
+            renderer.domElement.addEventListener('pointerup', (e) => {
+                if (isDragging) {
+                    isDragging = false;
+                    return;
+                }
+
+                mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+                mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+                raycaster.setFromCamera(mouse, camera);
+                const hits = raycaster.intersectObjects(objects, true);
+
+                if (hits.length > 0) {
+                    let obj = hits[0].object;
+                    while (obj.parent && obj.parent !== scene) obj = obj.parent;
+                    if (objects.includes(obj)) {
+                        selectObject(obj);
+                    }
+                } else {
+                    deselect();
+                }
+            });
+
+            function selectObject(obj) {
+                if (selected === obj) return;
+                if (selected && selected.userData.outline) {
+                    selected.remove(selected.userData.outline);
+                    selected.userData.outline = null;
+                }
+                selected = obj;
+                transform.attach(obj);
+                if (obj.geometry) {
+                    const outline = new THREE.LineSegments(new THREE.EdgesGeometry(obj.geometry), new THREE.LineBasicMaterial({ color: 0x00aaff }));
+                    obj.add(outline);
+                    obj.userData.outline = outline;
+                }
+                updateOutliner();
+            }
+
+            function deselect() {
+                if (selected && selected.userData.outline) {
+                    selected.remove(selected.userData.outline);
+                    selected.userData.outline = null;
+                }
+                transform.detach();
+                selected = null;
+                updateOutliner();
+            }
+
+            function duplicateObject() {
+                if (selected) {
+                    // Deselect temporalmente para clonar sin outline
+                    const wasAttached = selected.userData.outline ? true : false;
+                    if (wasAttached) {
+                        selected.remove(selected.userData.outline);
+                        selected.userData.outline = null;
+                    }
+
+                    const clone = selected.clone();
+                    clone.name = selected.name + (currentLang === 'en' ? " (copy)" : " (copia)");
+                    clone.position.x += 2;
+
+                    // Re-add outline al original si tenía
+                    if (wasAttached) {
+                        const outline = new THREE.LineSegments(new THREE.EdgesGeometry(selected.geometry), new THREE.LineBasicMaterial({ color: 0x00aaff }));
+                        selected.add(outline);
+                        selected.userData.outline = outline;
+                    }
+
+                    // Aseguramos que clone no tenga outline
+                    clone.traverse(child => {
+                        if (child.type === 'LineSegments' && child.material && child.material.color.getHex() === 0x00aaff) {
+                            child.parent.remove(child);
+                        }
+                    });
+                    clone.userData.outline = null;
+
+                    scene.add(clone);
+                    objects.push(clone);
+                    selectObject(clone);
+                }
+            }
+
+            function deleteObject() {
+                if (selected) {
+                    scene.remove(selected);
+                    objects = objects.filter(o => o !== selected);
+                    deselect();
+                }
+            }
+
+            updateOutliner();
+
+            function animate() {
+                requestAnimationFrame(animate);
+                controls.update();
+                renderer.render(scene, camera);
+            }
+
+            animate();
+
+            if (loadedData) {
+                loadSceneData(loadedData, () => {
+                    if (objects.length > 0) selectObject(objects[0]);
+                    renderer.render(scene, camera);
+                });
+            } else {
+                const cube = new THREE.Mesh(new THREE.BoxGeometry(1,1,1), new THREE.MeshStandardMaterial({color:0xffffff}));
+                cube.name = currentLang === 'en' ? "Initial Cube" : "Cubo Inicial";
+                cube.castShadow = true;
+                cube.receiveShadow = true;
+                scene.add(cube);
+                objects.push(cube);
+                selectObject(cube);
+            }
+        }
+
+        window.addEventListener('load', () => {
+            updateLanguage(currentLang);
+            updateBetaModalText();
+            document.getElementById('language-select').value = currentLang;
+            document.getElementById('fps-toggle').value = showFPS ? 'on' : 'off';
+        });
+
+        window.addEventListener('resize', () => {
+            if (renderer) {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            }
+        });
+    </script>
+</body>
+</html>
